@@ -1,65 +1,72 @@
-import Image from "next/image";
+import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div>
+      {/* Hero */}
+      <section className="max-w-6xl mx-auto px-4 py-16 text-center">
+        <h1 className="text-4xl sm:text-5xl font-bold mb-4 leading-tight">
+          コツコツ続ける<br className="sm:hidden" />
+          <span className="text-[var(--gold)]">兼業トレーダー</span>のための<br />
+          無料FX手帳
+        </h1>
+        <p className="text-lg text-[var(--muted)] mb-8 max-w-2xl mx-auto">
+          トレード記録・検証・ルール遵守スコア・資金計算ツール。<br />
+          爆益を競う場所じゃなく、<span className="text-[var(--foreground)]">ルールを守れた日</span>もちゃんと残せる場所。
+        </p>
+        <div className="flex flex-wrap gap-3 justify-center">
+          <Link
+            href="/calc"
+            className="px-6 py-3 rounded-md bg-[var(--gold)] text-[var(--background)] font-semibold hover:bg-[var(--gold-bright)] transition"
+          >
+            まず計算ツールを使ってみる（登録不要）
+          </Link>
+          <Link
+            href="/login"
+            className="px-6 py-3 rounded-md border border-[var(--gold)] text-[var(--gold)] hover:bg-[var(--surface)] transition"
+          >
+            無料ではじめる
+          </Link>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section className="max-w-6xl mx-auto px-4 py-12">
+        <h2 className="text-2xl font-bold mb-8 text-center">できること</h2>
+        <div className="grid md:grid-cols-3 gap-6">
+          <Feature title="トレード記録" desc="エントリー・損切り・利確・スクショ・一行メモ。1分で残して、後でじっくり振り返る。" />
+          <Feature title="PAパターンタグ" desc="ブルックス流の Breakout / Failed BO / H1H2 などのタグで分類。パターン別の勝率が見える。" />
+          <Feature title="ルール遵守スコア" desc="自分のマイルールを登録。守れた日／破った日を記録して、月次の遵守率を可視化。" />
+          <Feature title="資金計算ツール" desc="ロット計算・RR計算・複利シミュ・pip値計算の4種。エントリー前のサクッと電卓に。" />
+          <Feature title="ダッシュボード" desc="月次PnL、パターン別勝率、ルール遵守率を一画面で。改善ポイントが一目で分かる。" />
+          <Feature title="完全プライベート" desc="あなたのトレード記録は、あなた以外には絶対見えません（Row Level Security）。" />
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="max-w-6xl mx-auto px-4 py-16 text-center">
+        <div className="p-8 rounded-lg border border-[var(--gold)] bg-[var(--surface)]">
+          <h3 className="text-2xl font-semibold mb-3 text-[var(--gold)]">「ルールを守れた」も立派な成果</h3>
+          <p className="text-[var(--muted)] mb-6">
+            無駄なエントリーを我慢できた日、損切りが早かった日も、ちゃんと記録に残しましょう。
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/login"
+            className="inline-block px-6 py-3 rounded-md bg-[var(--gold)] text-[var(--background)] font-semibold hover:bg-[var(--gold-bright)] transition"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            無料アカウントを作る
+          </Link>
         </div>
-      </main>
+      </section>
+    </div>
+  );
+}
+
+function Feature({ title, desc }: { title: string; desc: string }) {
+  return (
+    <div className="p-5 rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+      <h3 className="font-semibold text-[var(--gold)] mb-2">{title}</h3>
+      <p className="text-sm text-[var(--muted)] leading-relaxed">{desc}</p>
     </div>
   );
 }
