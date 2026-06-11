@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import NavBar from "./NavBar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -24,14 +24,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
   return (
     <html
       lang="ja"
@@ -43,24 +40,7 @@ export default async function RootLayout({
             <Link href="/" className="flex items-center gap-2">
               <span className="text-[var(--gold)] text-xl font-bold tracking-tight">コツコツFX手帳</span>
             </Link>
-            <div className="flex items-center gap-4 text-sm">
-              <Link href="/calc" className="hover:text-[var(--gold)] transition">資金計算</Link>
-              {user && (
-                <>
-                  <Link href="/journal" className="hover:text-[var(--gold)] transition">トレード日記</Link>
-                  <Link href="/dashboard" className="hover:text-[var(--gold)] transition">ダッシュボード</Link>
-                  <Link href="/rules" className="hover:text-[var(--gold)] transition">マイルール</Link>
-                  <form action="/auth/signout" method="post">
-                    <button className="px-3 py-1.5 rounded-md border border-[var(--border)] hover:border-[var(--gold)] transition text-xs">
-                      ログアウト
-                    </button>
-                  </form>
-                </>
-              )}
-              {!user && (
-                <Link href="/login" className="px-3 py-1.5 rounded-md bg-[var(--gold)] text-[var(--background)] font-medium hover:bg-[var(--gold-bright)] transition">ログイン</Link>
-              )}
-            </div>
+            <NavBar />
           </nav>
         </header>
         <main className="flex-1">{children}</main>

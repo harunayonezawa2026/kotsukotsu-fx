@@ -1,29 +1,38 @@
-import { createClient } from "@/lib/supabase/server";
+"use client";
+
+import { useEffect, useState } from "react";
 import DashboardCharts from "./DashboardCharts";
+import { useRequireAuth } from "@/lib/firebase/auth";
+import { listTradesAsc, type Trade } from "@/lib/firebase/data";
 
-export default async function DashboardPage() {
-  const supabase = await createClient();
-  const { data: trades } = await supabase
-    .from("trades")
-    .select("entry_at, pnl_jpy, pnl_pips, tags, rule_check, side")
-    .order("entry_at", { ascending: true });
+export default function DashboardPage() {
+  const { user, loading } = useRequireAuth("/dashboard");
+  const [all, setAll] = useState<Trade[] | null>(null);
 
-  const all = trades || [];
-  const closed = all.filter(t => t.pnl_jpy !== null);
+  useEffect(() => {
+    if (!user) return;
+    listTradesAsc(user.uid).then(setAll).catch(() => setAll([]));
+  }, [user]);
+
+  if (loading || !user || all === null) {
+    return <div className="max-w-6xl mx-auto px-4 py-12 text-center text-[var(--muted)]">読み込み中...</div>;
+  }
+
+  const closed = all.filter((t) => t.pnl_jpy !== null);
 
   // 全体集計
   const totalPnL = closed.reduce((s, t) => s + Number(t.pnl_jpy || 0), 0);
-  const wins = closed.filter(t => Number(t.pnl_jpy) > 0).length;
-  const losses = closed.filter(t => Number(t.pnl_jpy) < 0).length;
+  const wins = closed.filter((t) => Number(t.pnl_jpy) > 0).length;
+  const losses = closed.filter((t) => Number(t.pnl_jpy) < 0).length;
   const winRate = closed.length > 0 ? (wins / closed.length) * 100 : 0;
-  const avgWin = wins > 0 ? closed.filter(t => Number(t.pnl_jpy) > 0).reduce((s, t) => s + Number(t.pnl_jpy), 0) / wins : 0;
-  const avgLoss = losses > 0 ? closed.filter(t => Number(t.pnl_jpy) < 0).reduce((s, t) => s + Number(t.pnl_jpy), 0) / losses : 0;
+  const avgWin = wins > 0 ? closed.filter((t) => Number(t.pnl_jpy) > 0).reduce((s, t) => s + Number(t.pnl_jpy), 0) / wins : 0;
+  const avgLoss = losses > 0 ? closed.filter((t) => Number(t.pnl_jpy) < 0).reduce((s, t) => s + Number(t.pnl_jpy), 0) / losses : 0;
   const profitFactor = avgLoss !== 0 ? Math.abs((avgWin * wins) / (avgLoss * losses)) : 0;
 
   // 月次PnL
   const monthlyMap = new Map<string, number>();
-  closed.forEach(t => {
-    const d = new Date(t.entry_at);
+  closed.forEach((t) => {
+    const d = t.entry_at;
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     monthlyMap.set(key, (monthlyMap.get(key) || 0) + Number(t.pnl_jpy));
   });
@@ -31,8 +40,8 @@ export default async function DashboardPage() {
 
   // タグ別勝率
   const tagStats = new Map<string, { wins: number; losses: number; pnl: number }>();
-  closed.forEach(t => {
-    (t.tags as string[] || []).forEach(tag => {
+  closed.forEach((t) => {
+    (t.tags || []).forEach((tag) => {
       const s = tagStats.get(tag) || { wins: 0, losses: 0, pnl: 0 };
       if (Number(t.pnl_jpy) > 0) s.wins++; else if (Number(t.pnl_jpy) < 0) s.losses++;
       s.pnl += Number(t.pnl_jpy);
@@ -46,25 +55,25 @@ export default async function DashboardPage() {
       winRate: (s.wins + s.losses) > 0 ? (s.wins / (s.wins + s.losses)) * 100 : 0,
       pnl: s.pnl,
     }))
-    .filter(r => r.total > 0)
+    .filter((r) => r.total > 0)
     .sort((a, b) => b.total - a.total);
 
   // ルール遵守率（チェックされたruleが存在するtradeの中で、true比率）
-  const ruleCheckedTrades = all.filter(t => Object.keys((t.rule_check as Record<string, boolean>) || {}).length > 0);
+  const ruleCheckedTrades = all.filter((t) => Object.keys(t.rule_check || {}).length > 0);
   const ruleAdherence = ruleCheckedTrades.length > 0
     ? ruleCheckedTrades.reduce((sum, t) => {
-        const rc = t.rule_check as Record<string, boolean>;
+        const rc = t.rule_check;
         const keys = Object.keys(rc);
-        const trueCount = keys.filter(k => rc[k]).length;
+        const trueCount = keys.filter((k) => rc[k]).length;
         return sum + (keys.length > 0 ? trueCount / keys.length : 0);
       }, 0) / ruleCheckedTrades.length * 100
     : 0;
 
   // エクイティカーブ
   let cum = 0;
-  const equity = closed.map(t => {
+  const equity = closed.map((t) => {
     cum += Number(t.pnl_jpy);
-    return { date: new Date(t.entry_at).toISOString().slice(5, 10), balance: cum };
+    return { date: t.entry_at.toISOString().slice(5, 10), balance: cum };
   });
 
   return (
@@ -108,7 +117,7 @@ export default async function DashboardPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {tagRows.map(r => (
+                    {tagRows.map((r) => (
                       <tr key={r.tag} className="border-b border-[var(--border)]/50">
                         <td className="py-2 font-medium">{r.tag}</td>
                         <td className="py-2 text-right font-mono">{r.total}</td>

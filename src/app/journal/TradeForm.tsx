@@ -4,9 +4,9 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import imageCompression from "browser-image-compression";
 import { ALL_PAIRS, BROOKS_TAGS } from "@/lib/tags";
-import { pipsBetween, pipValueJPY, type CurrencyPair } from "@/lib/fx";
-import { createClient } from "@/lib/supabase/client";
-import { createTrade, updateTrade, deleteTrade } from "./actions";
+import { pipValueJPY, type CurrencyPair } from "@/lib/fx";
+import { fbAuth } from "@/lib/firebase/client";
+import { createTrade, updateTrade, deleteTrade } from "@/lib/firebase/data";
 
 type Rule = { id: string; text: string; active: boolean };
 
@@ -73,22 +73,16 @@ export default function TradeForm({ rules, initial }: Props) {
     setError(null);
     setUploading(true);
     try {
+      // 圧縮してから data URL（base64）に変換し、Firestore のドキュメントに直接保存する。
+      // 1MB のドキュメント上限に収めるため強めに圧縮する。
       const compressed = await imageCompression(file, {
-        maxSizeMB: 1,
-        maxWidthOrHeight: 1920,
+        maxSizeMB: 0.4,
+        maxWidthOrHeight: 1280,
         useWebWorker: true,
         fileType: "image/webp",
       });
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("ログインが切れました");
-      const path = `${user.id}/${Date.now()}.webp`;
-      const { error } = await supabase.storage.from("screenshots").upload(path, compressed, {
-        contentType: "image/webp",
-        cacheControl: "31536000",
-      });
-      if (error) throw error;
-      setScreenshotUrl(path);
+      const dataUrl = await blobToDataUrl(compressed);
+      setScreenshotUrl(dataUrl);
     } catch (e) {
       setError(e instanceof Error ? e.message : "アップロード失敗");
     } finally {
@@ -117,11 +111,13 @@ export default function TradeForm({ rules, initial }: Props) {
     };
     startTransition(async () => {
       try {
+        const uid = fbAuth().currentUser?.uid;
+        if (!uid) throw new Error("ログインが切れました");
         if (initial) {
-          await updateTrade(initial.id, payload);
+          await updateTrade(uid, initial.id, payload);
           router.push(`/journal/${initial.id}`);
         } else {
-          await createTrade(payload);
+          await createTrade(uid, payload);
           router.push("/journal");
         }
       } catch (e) {
@@ -135,7 +131,9 @@ export default function TradeForm({ rules, initial }: Props) {
     if (!confirm("このトレード記録を削除しますか？")) return;
     startTransition(async () => {
       try {
-        await deleteTrade(initial.id);
+        const uid = fbAuth().currentUser?.uid;
+        if (!uid) throw new Error("ログインが切れました");
+        await deleteTrade(uid, initial.id);
         router.push("/journal");
       } catch (e) {
         setError(e instanceof Error ? e.message : "削除失敗");
@@ -177,7 +175,11 @@ export default function TradeForm({ rules, initial }: Props) {
       <Card title="エントリー">
         <Row>
           <Field label="エントリー時刻">
-            <input type="datetime-local" value={entryAt} onChange={(e) => setEntryAt(e.target.value)} required className={input} />
+            <div className="flex gap-2">
+              <input type="datetime-local" value={entryAt} onChange={(e) => setEntryAt(e.target.value)} required className={`${input} flex-1`} />
+              <button type="button" onClick={() => setEntryAt(toLocalInput(new Date()))}
+                className="px-3 rounded-md border border-[var(--border)] hover:border-[var(--gold)] transition text-sm whitespace-nowrap">今</button>
+            </div>
           </Field>
           <Field label="エントリー価格">
             <input type="number" step="0.001" value={entryPrice} onChange={(e) => setEntryPrice(e.target.value)} required className={input} />
@@ -195,7 +197,13 @@ export default function TradeForm({ rules, initial }: Props) {
       <Card title="エグジット（決済済みなら入力）">
         <Row>
           <Field label="エグジット時刻">
-            <input type="datetime-local" value={exitAt} onChange={(e) => setExitAt(e.target.value)} className={input} />
+            <div className="flex gap-2">
+              <input type="datetime-local" value={exitAt} onChange={(e) => setExitAt(e.target.value)} className={`${input} flex-1`} />
+              <button type="button" onClick={() => setExitAt(toLocalInput(new Date()))}
+                className="px-3 rounded-md border border-[var(--border)] hover:border-[var(--gold)] transition text-sm whitespace-nowrap">今</button>
+              <button type="button" onClick={() => setExitAt("")}
+                className="px-3 rounded-md border border-[var(--border)] hover:border-[var(--gold)] transition text-sm whitespace-nowrap">クリア</button>
+            </div>
           </Field>
           <Field label="エグジット価格">
             <input type="number" step="0.001" value={exitPrice} onChange={(e) => setExitPrice(e.target.value)} className={input} />
@@ -259,9 +267,13 @@ export default function TradeForm({ rules, initial }: Props) {
           onChange={(e) => { const f = e.target.files?.[0]; if (f) handleScreenshot(f); }}
           disabled={uploading}
           className="block w-full text-sm text-[var(--muted)] file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-[var(--gold)] file:text-[var(--background)] file:font-medium hover:file:bg-[var(--gold-bright)]" />
-        {uploading && <p className="text-xs text-[var(--muted)] mt-2">アップロード中...</p>}
+        {uploading && <p className="text-xs text-[var(--muted)] mt-2">画像を処理中...</p>}
         {screenshotUrl && (
-          <p className="text-xs text-[var(--success)] mt-2">✓ アップロード済み: {screenshotUrl}</p>
+          <div className="mt-3">
+            <p className="text-xs text-[var(--success)] mb-2">✓ 画像を添付しました</p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={screenshotUrl} alt="preview" className="rounded-md max-h-48 border border-[var(--border)]" />
+          </div>
         )}
       </Card>
 
@@ -308,6 +320,15 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function pipSize(pair: CurrencyPair): number {
   return pair.endsWith("JPY") ? 0.01 : 0.0001;
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error("画像の読み込みに失敗しました"));
+    reader.readAsDataURL(blob);
+  });
 }
 
 function toLocalInput(d: Date): string {

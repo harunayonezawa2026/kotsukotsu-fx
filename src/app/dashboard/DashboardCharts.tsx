@@ -20,7 +20,7 @@ export default function DashboardCharts({ monthly, equity }: Props) {
               <YAxis stroke="#8a9bb0" tick={{ fontSize: 11 }} tickFormatter={(v) => `${(v / 10000).toFixed(0)}万`} />
               <Tooltip
                 contentStyle={{ background: "#112340", border: "1px solid #d4a857", borderRadius: 6 }}
-                formatter={(v: number) => [`${Math.round(v).toLocaleString()} 円`, "損益"]}
+                formatter={(v) => [`${Math.round(Number(v)).toLocaleString()} 円`, "損益"]}
               />
               <Bar dataKey="pnl">
                 {monthly.map((m, i) => (
@@ -42,7 +42,7 @@ export default function DashboardCharts({ monthly, equity }: Props) {
               <YAxis stroke="#8a9bb0" tick={{ fontSize: 11 }} tickFormatter={(v) => `${(v / 10000).toFixed(0)}万`} />
               <Tooltip
                 contentStyle={{ background: "#112340", border: "1px solid #d4a857", borderRadius: 6 }}
-                formatter={(v: number) => [`${Math.round(v).toLocaleString()} 円`, "累積"]}
+                formatter={(v) => [`${Math.round(Number(v)).toLocaleString()} 円`, "累積"]}
               />
               <Line type="monotone" dataKey="balance" stroke="#d4a857" strokeWidth={2} dot={false} />
             </LineChart>

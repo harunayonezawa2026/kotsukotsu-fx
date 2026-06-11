@@ -1,15 +1,24 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
 import { format } from "date-fns";
 import { ja } from "date-fns/locale";
+import { useRequireAuth } from "@/lib/firebase/auth";
+import { listTrades, type Trade } from "@/lib/firebase/data";
 
-export default async function JournalIndex() {
-  const supabase = await createClient();
-  const { data: trades } = await supabase
-    .from("trades")
-    .select("*")
-    .order("entry_at", { ascending: false })
-    .limit(100);
+export default function JournalIndex() {
+  const { user, loading } = useRequireAuth("/journal");
+  const [trades, setTrades] = useState<Trade[] | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    listTrades(user.uid).then(setTrades).catch(() => setTrades([]));
+  }, [user]);
+
+  if (loading || !user || trades === null) {
+    return <div className="max-w-5xl mx-auto px-4 py-12 text-center text-[var(--muted)]">読み込み中...</div>;
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
@@ -23,7 +32,7 @@ export default async function JournalIndex() {
         </Link>
       </div>
 
-      {!trades || trades.length === 0 ? (
+      {trades.length === 0 ? (
         <div className="p-8 rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface)] text-center text-[var(--muted)]">
           まだトレード記録がありません。<br />
           <Link href="/journal/new" className="text-[var(--gold)] hover:underline">最初の1件を記録する</Link>
@@ -31,7 +40,7 @@ export default async function JournalIndex() {
       ) : (
         <div className="space-y-2">
           {trades.map((t) => {
-            const pnl = t.pnl_jpy as number | null;
+            const pnl = t.pnl_jpy;
             const isWin = pnl !== null && pnl > 0;
             const isLoss = pnl !== null && pnl < 0;
             return (
@@ -41,7 +50,7 @@ export default async function JournalIndex() {
                 className="flex items-center gap-4 p-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--gold)] transition"
               >
                 <div className="text-xs text-[var(--muted)] w-28 shrink-0">
-                  {format(new Date(t.entry_at), "M/d HH:mm", { locale: ja })}
+                  {format(t.entry_at, "M/d HH:mm", { locale: ja })}
                 </div>
                 <div className="font-semibold w-20 shrink-0">{t.pair}</div>
                 <div
@@ -51,7 +60,7 @@ export default async function JournalIndex() {
                   {t.side === "long" ? "ロング" : "ショート"}
                 </div>
                 <div className="text-sm text-[var(--muted)] flex-1 truncate">
-                  {(t.tags as string[]).slice(0, 3).join(" / ") || "—"}
+                  {t.tags.slice(0, 3).join(" / ") || "—"}
                 </div>
                 <div
                   className="text-right font-mono font-semibold w-32"
